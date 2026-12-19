@@ -2,7 +2,7 @@
 
 Launch Claude Code normally. On request, Claude can start a visible, interactive Pi session in a **new Windows Terminal window running PowerShell**, in the same project folder. Claude hands off a short coding assignment and gets a compact completion report while you can still work in either terminal.
 
-![Proposed Claude-to-Pi workflow](docs/workflow.png)
+![Claude-to-Pi workflow on Windows](docs/workflow.png)
 
 ## Install on another Windows machine
 
