@@ -11,7 +11,7 @@ You need Git, Node.js **22.18 or newer**, Windows Terminal, Claude Code, and Pi 
 From PowerShell, in a folder where you keep tools:
 
 ```powershell
-git clone https://github.com/dairymilkyway/pi-to-claudecode.git
+git clone https://github.com/dairymilkyway/pi-to-claudecode-mcp.git pi-to-claudecode
 Set-Location pi-to-claudecode
 npm ci --ignore-scripts
 npm run setup
@@ -21,7 +21,7 @@ Setup checks the CLI prerequisites and registers the `pi_bridge` MCP server with
 
 **Prompt for an agent on the other machine:**
 
-> Clone `https://github.com/dairymilkyway/pi-to-claudecode` into my tools folder. Read the README, run `npm ci --ignore-scripts`, `npm test`, and `npm run setup`, then verify `claude mcp get pi_bridge`. Stop and tell me if any prerequisite, sign-in, or interactive approval is missing. Don't change PowerShell execution policy or Claude permissions.
+> Clone `https://github.com/dairymilkyway/pi-to-claudecode-mcp` into my tools folder. Read the README, run `npm ci --ignore-scripts`, `npm test`, and `npm run setup`, then verify `claude mcp get pi_bridge`. Stop and tell me if any prerequisite, sign-in, or interactive approval is missing. Don't change PowerShell execution policy or Claude permissions.
 
 ## First live check
 
