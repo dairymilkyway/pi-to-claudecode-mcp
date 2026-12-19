@@ -54,6 +54,27 @@ test('isolates closed/expired launch credentials; interrupted tasks are not retr
   assert.equal(bridge.status().terminal, 'closed');
 });
 
+test('collection waits for a pending reply without starting another task', async (t) => {
+  const { bridge, launches, poll } = await fixture(t);
+  const { taskId } = bridge.delegate('Say hello');
+  await poll({ ready: true });
+  const waiting = bridge.collect(taskId, { waitMs: 1000 });
+  await poll({ ready: true, result: { id: taskId, status: 'completed', report: 'Hello Claude.' } });
+  assert.deepEqual(await waiting, { taskId, status: 'completed', report: 'Hello Claude.' });
+  assert.equal(launches.length, 1);
+});
+
+test('a bounded collection timeout leaves the assignment running', async (t) => {
+  const { bridge, poll } = await fixture(t);
+  const { taskId } = bridge.delegate('Longer work');
+  await poll({ ready: true });
+  assert.deepEqual(await bridge.collect(taskId, { waitMs: 10 }), { taskId, status: 'running' });
+  assert.equal(bridge.status().activeTaskId, taskId);
+  const signal = AbortSignal.abort();
+  await assert.rejects(bridge.collect(taskId, { waitMs: 1000, signal }), { name: 'AbortError' });
+  assert.equal(bridge.status().activeTaskId, taskId);
+});
+
 test('reports launch failure and startup timeout', async (t) => {
   const { bridge, launches, advance } = await fixture(t);
   const first = bridge.delegate('One');

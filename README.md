@@ -34,7 +34,7 @@ Setup checks the CLI prerequisites and registers the `pi_bridge` MCP server with
 
 - `delegate_to_pi`: launch on demand, or reuse the paired terminal, and return a task ID immediately. Only one assignment is active per connection. If you are using Pi, queued work waits until Pi is idle.
 - `pi_status`: check the workspace, terminal, or task without starting Pi.
-- `collect_pi_result`: get the status and a report capped at 3,000 characters. It doesn't block, rerun, or return the transcript.
+- `collect_pi_result`: wait up to 20 seconds by default for a report capped at 3,000 characters. Set `waitSeconds` to `0` for an immediate snapshot or up to `45` for a longer wait. If Pi is still working, it returns the current status without canceling or rerunning the task. It never returns the transcript.
 
 Pairing and task history are scoped to the Claude MCP process. A reconnect/restart does not recover old tasks or attach to a Pi session you started manually. A disconnected Pi window can still be used manually. If a task is interrupted, check its window and the working tree before retrying: partial edits are not rolled back.
 

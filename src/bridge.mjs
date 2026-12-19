@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
+import { setTimeout as delay } from 'node:timers/promises';
 import { launchTerminal } from './terminal.mjs';
 
 const HOST = '127.0.0.1';
@@ -7,6 +8,7 @@ const MAX_REPORT = 3000;
 const MAX_HISTORY = 50;
 const STARTUP_MS = 180_000;
 const HEARTBEAT_MS = 15_000;
+const COLLECTION_CHECK_MS = 200;
 
 async function readJson(request) {
   const chunks = [];
@@ -84,6 +86,18 @@ export class Bridge {
     if (!task) throw new Error('Unknown task ID in this Claude MCP connection.');
     return { taskId: id, status: task.status, ...(task.reason && { reason: task.reason }),
       ...(includeReport && task.report && { report: task.report }) };
+  }
+
+  async collect(id, { waitMs, signal }) {
+    const deadline = performance.now() + waitMs;
+    let snapshot = this.status(id, true);
+    while (snapshot.status === 'queued' || snapshot.status === 'running') {
+      const remaining = deadline - performance.now();
+      if (remaining <= 0) break;
+      await delay(Math.min(remaining, COLLECTION_CHECK_MS), undefined, { signal });
+      snapshot = this.status(id, true);
+    }
+    return snapshot;
   }
 
   #finish(status, reason, report) {
