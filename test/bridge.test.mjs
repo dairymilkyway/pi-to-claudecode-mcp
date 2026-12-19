@@ -40,6 +40,22 @@ test('authorizes, waits for idle, acknowledges, caps output, and reuses terminal
   assert.equal(launches.length, 1);
 });
 
+test('opens a fresh titled window on request without superseding an active task', async (t) => {
+  const { bridge, launches, poll } = await fixture(t);
+  const first = bridge.delegate('Say hello');
+  assert.equal(first.window, 'new');
+  assert.throws(() => bridge.delegate('Other task', { newWindow: true }), /already has task/);
+  await poll({ ready: true });
+  await poll({ ready: true, result: { id: first.taskId, status: 'completed', report: 'Hello.' } });
+  const second = bridge.delegate('Try a new window', { newWindow: true });
+  assert.equal(second.window, 'new');
+  assert.equal(launches.length, 2);
+  assert.notEqual(second.windowTitle, first.windowTitle);
+  assert.equal(bridge.status().windowTitle, second.windowTitle);
+  assert.equal((await poll({ ready: true }, launches[0].token)).status, 403);
+  assert.equal((await (await poll({ ready: true })).json()).task.id, second.taskId);
+});
+
 test('isolates closed/expired launch credentials; interrupted tasks are not retried', async (t) => {
   const { bridge, launches, poll, advance } = await fixture(t);
   const { taskId } = bridge.delegate('Task one');
@@ -115,13 +131,14 @@ test('MCP stdio exposes all three tools without starting Pi', async (t) => {
   assert.deepEqual((await client.listTools()).tools.map(({ name }) => name),
     ['delegate_to_pi', 'pi_status', 'collect_pi_result']);
   const response = await client.callTool({ name: 'pi_status', arguments: {} });
-  assert.deepEqual(JSON.parse(response.content[0].text), { workspace: process.cwd(), terminal: 'closed', activeTaskId: null });
+  assert.deepEqual(JSON.parse(response.content[0].text), { workspace: process.cwd(), terminal: 'closed', activeTaskId: null, windowTitle: null });
 });
 
 test('launcher forces a new PowerShell window and quotes literal paths', () => {
   const args = terminalArgs({ cwd: "E:\\A project's folder;test", endpoint: 'http://127.0.0.1:1000/poll', token: 'token' });
   assert.deepEqual(args.slice(0, 3), ['-w', 'new', 'new-tab']);
   assert.ok(args.includes('powershell.exe'));
+  assert.ok(args.includes('--suppressApplicationTitle'));
   const script = Buffer.from(args.at(-1), 'base64').toString('utf16le');
   assert.ok(script.includes("Set-Location -LiteralPath 'E:\\A project''s folder;test'"));
   assert.ok(script.includes('& pi -e '));

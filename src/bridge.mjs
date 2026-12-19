@@ -53,26 +53,28 @@ export class Bridge {
     this.#server.closeAllConnections();
   }
 
-  delegate(brief) {
+  delegate(brief, { newWindow = false } = {}) {
     this.#expire();
     if (this.#active) throw new Error(`Pi already has task ${this.#active.id}. Check its status before delegating again.`);
+    if (newWindow) this.#terminal = undefined;
+    const openingWindow = !this.#terminal;
     const task = { id: randomUUID(), status: 'queued', brief };
     this.#tasks.set(task.id, task);
     this.#active = task;
     if (this.#tasks.size > MAX_HISTORY) this.#tasks.delete(this.#tasks.keys().next().value);
-    if (!this.#terminal) {
-      const terminal = { token: randomBytes(32).toString('hex'), launched: this.now() };
+    if (openingWindow) {
+      const terminal = { token: randomBytes(32).toString('hex'), launched: this.now(), title: `Pi Companion ${randomUUID().slice(0, 8)}` };
       this.#terminal = terminal;
       const fail = (message) => {
         if (this.#terminal === terminal && terminal.seen === undefined) this.#disconnect('failed', message);
       };
       try {
-        this.launch({ cwd: this.cwd, endpoint: this.#endpoint, token: terminal.token }, fail);
+        this.launch({ cwd: this.cwd, endpoint: this.#endpoint, token: terminal.token, title: terminal.title }, fail);
       } catch (error) {
         fail(error.message);
       }
     }
-    return this.status(task.id);
+    return { ...this.status(task.id), window: openingWindow ? 'new' : 'reused', windowTitle: this.#terminal?.title ?? null };
   }
 
   status(id, includeReport = false) {
@@ -81,6 +83,7 @@ export class Bridge {
       workspace: this.cwd,
       terminal: !this.#terminal ? 'closed' : this.#terminal.seen === undefined ? 'starting' : this.#terminal.activity,
       activeTaskId: this.#active?.id ?? null,
+      windowTitle: this.#terminal?.title ?? null,
     };
     const task = this.#tasks.get(id);
     if (!task) throw new Error('Unknown task ID in this Claude MCP connection.');

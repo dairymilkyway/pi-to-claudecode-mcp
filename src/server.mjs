@@ -19,10 +19,10 @@ function tool(operation) {
 }
 
 server.registerTool('delegate_to_pi', {
-  description: 'Assign one bounded coding task to visible Pi in this workspace. Opens Windows PowerShell on demand and returns a task ID immediately. Specify permitted files/actions and acceptance criteria; do not assign overlapping edits.',
-  inputSchema: { brief: z.string().trim().min(1).max(4000) },
+  description: 'Assign one bounded coding task to visible Pi in this workspace. Opens Windows PowerShell if no companion is paired and returns a task ID immediately. If the user cannot see the paired window or asks for another one, set newWindow to true. Specify permitted files/actions and acceptance criteria; do not assign overlapping edits.',
+  inputSchema: { brief: z.string().trim().min(1).max(4000), newWindow: z.boolean().optional() },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
-}, tool(({ brief }) => bridge.delegate(brief)));
+}, tool(({ brief, newWindow }) => bridge.delegate(brief, { newWindow })));
 
 server.registerTool('pi_status', {
   description: 'Check the current workspace and companion terminal, or the state of one task. Does not launch Pi.',
