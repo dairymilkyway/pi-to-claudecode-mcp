@@ -19,7 +19,7 @@ export function terminalArgs({ cwd, endpoint, token, title = 'Pi Companion' }) {
 
 export function launchTerminal(options, onFailure) {
   if (process.platform !== 'win32') throw new Error('Opening Pi requires Windows Terminal on Windows.');
-  const child = spawn('wt.exe', terminalArgs(options), { stdio: 'ignore', windowsHide: true });
+  const child = spawn('wt.exe', terminalArgs(options), { stdio: 'ignore' });
   child.once('error', (error) => onFailure(`Could not start Windows Terminal: ${error.message}`));
   child.once('exit', (code) => {
     if (code) onFailure(`Windows Terminal exited with code ${code}.`);
